@@ -15,6 +15,13 @@ const USER_KEY = 'hooky:user';
 export const getUserId = () => localStorage.getItem(USER_KEY);
 export const setUserId = (id: string | null) => (id ? localStorage.setItem(USER_KEY, id) : localStorage.removeItem(USER_KEY));
 
+// Lien de transfert https://…/#cle=<uuid> : rattache cet appareil à un compte existant (le fragment n'est jamais envoyé au serveur).
+const transfer = location.hash.match(/^#cle=([0-9a-f-]{36})$/i);
+if (transfer) {
+  setUserId(transfer[1]);
+  history.replaceState(null, '', location.pathname + location.search);
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
