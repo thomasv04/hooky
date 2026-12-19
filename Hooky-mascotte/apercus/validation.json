@@ -1,0 +1,40 @@
+{
+  "mimeType": "model/gltf-binary",
+  "validatorVersion": "2.0.0-dev.3.10",
+  "validatedAt": "2026-12-18T19:43:40.811Z",
+  "issues": {
+    "numErrors": 0,
+    "numWarnings": 0,
+    "numInfos": 0,
+    "numHints": 0,
+    "messages": [],
+    "truncated": false
+  },
+  "info": {
+    "version": "2.0",
+    "generator": "THREE.GLTFExporter r187",
+    "extensionsUsed": [
+      "KHR_materials_unlit"
+    ],
+    "resources": [
+      {
+        "pointer": "/buffers/0",
+        "mimeType": "application/gltf-buffer",
+        "storage": "glb",
+        "byteLength": 600996
+      }
+    ],
+    "animationCount": 11,
+    "materialCount": 6,
+    "hasMorphTargets": true,
+    "hasSkins": false,
+    "hasTextures": false,
+    "hasDefaultScene": true,
+    "drawCallCount": 12,
+    "totalVertexCount": 10711,
+    "totalTriangleCount": 19952,
+    "maxUVs": 0,
+    "maxInfluences": 0,
+    "maxAttributes": 3
+  }
+}
