@@ -41,6 +41,8 @@ Connexion par adresse e-mail et mot de passe (Convex Auth). Seules les adresses 
 npx convex run users:invite '{"name":"Adeline","email":"adeline@exemple.fr"}' --prod
 # Mot de passe oublié : l'effacer ; à sa prochaine visite elle en choisit un nouveau, ses données restent
 npx convex run users:resetPassword '{"email":"adeline@exemple.fr"}' --prod
+# Repartir de zéro (XP, leçons, jeux, badges, test de niveau) : définitif
+npx convex run users:resetProgress '{"email":"adeline@exemple.fr"}' --prod
 ```
 
 Sans `--prod`, les commandes visent le déploiement de dev. Si la variable `CONVEX_DEPLOY_KEY` est définie, elles visent le déploiement de cette clé.

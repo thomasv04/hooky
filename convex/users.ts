@@ -87,3 +87,20 @@ export const resetPassword = internalMutation({
     return 'mot de passe effacé';
   },
 });
+
+/** Admin, repartir de zéro : npx convex run users:resetProgress '{"email":"adeline@exemple.fr"}'. Efface XP, leçons, jeux, quiz, badges et test de niveau ; le compte et le mot de passe restent. Définitif. */
+export const resetProgress = internalMutation({
+  args: { email: v.string() },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.query('users').withIndex('by_email', (q) => q.eq('email', normEmail(args.email))).unique();
+    if (!user) throw fail(404, 'adresse inconnue');
+    let rows = 0;
+    for (const table of ['xpEvents', 'lessonsDone', 'dailyQuiz', 'games', 'adaptedLessons', 'mistakes', 'badgeDates', 'questClaims'] as const)
+      for (const row of await ctx.db.query(table).withIndex('by_user', (q) => q.eq('user', user.key)).collect()) {
+        await ctx.db.delete(row._id);
+        rows++;
+      }
+    await ctx.db.patch(user._id, { profile: null, chatCount: 0 });
+    return `${user.name} : progression remise à zéro (${rows} lignes effacées)`;
+  },
+});
