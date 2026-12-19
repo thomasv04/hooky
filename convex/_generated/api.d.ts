@@ -13,6 +13,7 @@ import type * as games from "../games.js";
 import type * as http from "../http.js";
 import type * as lessons from "../lessons.js";
 import type * as lib from "../lib.js";
+import type * as puzzle from "../puzzle.js";
 import type * as quiz from "../quiz.js";
 import type * as users from "../users.js";
 
@@ -28,6 +29,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   lessons: typeof lessons;
   lib: typeof lib;
+  puzzle: typeof puzzle;
   quiz: typeof quiz;
   users: typeof users;
 }>;

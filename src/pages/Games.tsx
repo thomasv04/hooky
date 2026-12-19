@@ -8,7 +8,7 @@ import { Progress, inline, stagger } from '../ui';
 import { GAME_META, GAME_ORDER, gamePath } from '../games/catalog';
 
 type GameInfo = Stats['gameList'][number];
-const FILTERS = ['Tous', 'CSS', 'Hooks', 'JSX'] as const;
+const FILTERS = ['Tous', 'CSS', 'JS', 'Hooks', 'JSX'] as const;
 
 export default function Games() {
   const { stats } = useApp();
@@ -135,7 +135,7 @@ export function GameCard({ info }: { info: GameInfo }) {
 }
 
 /** Temps restant avant minuit (fin du défi du jour). */
-function Countdown() {
+export function Countdown() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);

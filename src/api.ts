@@ -62,6 +62,8 @@ export const api = {
   dailyQuiz: () => call(() => client.mutation(fns.quiz.daily, {})) as Promise<{ questions: DailyQuestion[] }>,
   answerQuiz: (choice: number) => call(() => client.mutation(fns.quiz.answer, { choice })),
   gameLevel: (id: GameId, level: number) => call(() => client.mutation(fns.games.level, { id, level })),
+  puzzle: () => call(() => client.query(fns.puzzle.get, {})),
+  guess: (guess: string) => call(() => client.mutation(fns.puzzle.guess, { guess })),
 
   /** Réponse de Hooky en streaming (SSE sur POST). */
   async *chat(messages: ChatMessage[], mode: string, lessonId?: string, signal?: AbortSignal) {

@@ -25,6 +25,12 @@ const EffectCleanup = page(() => import('./games/EffectCleanup'));
 const PropsRelay = page(() => import('./games/PropsRelay'));
 const LostKeys = page(() => import('./games/LostKeys'));
 const GridHook = page(() => import('./games/GridHook'));
+const SelectorHunt = page(() => import('./games/SelectorHunt'));
+const EventLoop = page(() => import('./games/EventLoop'));
+const ArrayChef = page(() => import('./games/ArrayChef'));
+const RenderRadar = page(() => import('./games/RenderRadar'));
+const DepsDetective = page(() => import('./games/DepsDetective'));
+const Puzzle = page(() => import('./pages/Puzzle'));
 const Profile = page(() => import('./pages/Profile'));
 const Assistant = page(() => import('./pages/Assistant'));
 const MascotLab = lazy(() => import('./pages/MascotLab'));
@@ -33,6 +39,7 @@ const NAV: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'Accueil', icon: 'home' },
   { to: '/parcours', label: 'Parcours', icon: 'map' },
   { to: '/quiz', label: 'Quiz du jour', icon: 'quiz' },
+  { to: '/jeu-du-jour', label: 'Jeu du jour', icon: 'puzzle' },
   { to: '/jeux', label: 'Jeux', icon: 'game' },
   { to: '/badges', label: 'Badges', icon: 'badge' },
   { to: '/hooky', label: 'Assistant', icon: 'spark' },
@@ -76,7 +83,7 @@ function Shell() {
   }, []);
 
   // Leçons, quiz et jeux : plein écran, sans navigation.
-  const focus = /^\/(lecon|quiz|jeux\/)/.test(shown);
+  const focus = /^\/(lecon|quiz|jeux\/|jeu-du-jour)/.test(shown);
 
   return (
     <div className={`shell ${focus ? 'focus' : ''}`}>
@@ -110,6 +117,12 @@ function Shell() {
                 <Route path="/jeux/props-relay" element={<PropsRelay />} />
                 <Route path="/jeux/lost-keys" element={<LostKeys />} />
                 <Route path="/jeux/grid-hook" element={<GridHook />} />
+                <Route path="/jeux/selector-hunt" element={<SelectorHunt />} />
+                <Route path="/jeux/event-loop" element={<EventLoop />} />
+                <Route path="/jeux/array-chef" element={<ArrayChef />} />
+                <Route path="/jeux/render-radar" element={<RenderRadar />} />
+                <Route path="/jeux/deps-detective" element={<DepsDetective />} />
+                <Route path="/jeu-du-jour" element={<Puzzle />} />
                 <Route path="/badges" element={<Badges />} />
                 <Route path="/profil" element={<Profile />} />
                 <Route path="/hooky" element={<Assistant />} />

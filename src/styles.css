@@ -1058,3 +1058,69 @@ pre {
 .resume-bar small { display: block; font-size: 12px; font-weight: 700; }
 .resume-bar .muted { color: #9aa5bf; }
 .teal-ink { color: #7cf3ff; }
+
+/* --- Nouveaux mini-jeux ----------------------------------------------------- */
+.sel-stage { background: var(--peach); min-height: 0; display: grid; gap: 8px; align-content: start; }
+.sel-el { border: 2px solid transparent; border-radius: 14px; padding: 6px 8px; background: var(--surface); transition: border-color 0.2s, box-shadow 0.2s; }
+.sel-kids { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+.sel-kids .sel-el { background: var(--surface-2); }
+.sel-tag { font: 500 12px var(--font-mono); color: var(--muted); }
+.sel-text { font-weight: 700; font-size: 14px; padding: 0 4px; }
+.sel-el.want { animation: sel-hop 1s ease-in-out infinite; outline: 2px dashed var(--orange); outline-offset: 2px; }
+.sel-el.hit { border-color: var(--teal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 30%, transparent); }
+.sel-el.want.hit { animation: none; }
+@keyframes sel-hop { 50% { transform: translateY(-3px); } }
+.sel-form { margin: 0; }
+.sel-line { display: flex; align-items: center; padding: 14px 16px; font: 500 15px var(--font-mono); gap: 4px; flex-wrap: wrap; }
+.sel-input { flex: 1 1 140px; min-width: 0; background: rgba(255, 255, 255, 0.08); border: 0; border-radius: 10px; color: #ffd166; font: inherit; padding: 8px 10px; outline: none; }
+.sel-input:focus { box-shadow: 0 0 0 2px #7cf3ff; }
+
+.loop-stage, .deps-stage { background: var(--yellow); min-height: 0; padding: 12px; }
+.deps-stage { background: var(--lilac); }
+.loop-stage .code-card, .deps-stage .code-card { margin: 0; }
+.loop-console { list-style: none; margin: 0; padding: 10px; display: grid; gap: 6px; background: var(--code-bg); border-radius: 14px; min-height: 52px; counter-reset: log; }
+.loop-console li { counter-increment: log; display: flex; align-items: center; gap: 8px; color: #8e9acb; font: 500 12px var(--font-mono); }
+.loop-console li::before { content: counter(log); width: 16px; text-align: right; }
+.loop-console li.muted::before { content: none; }
+.loop-log { background: rgba(255, 255, 255, 0.08); color: #e6ecff; border: 0; border-radius: 8px; padding: 6px 10px; font: 500 13px var(--font-mono); cursor: pointer; }
+.loop-log:hover:not(:disabled) { text-decoration: line-through; }
+
+.chef-stage { background: var(--mint); min-height: 0; display: grid; gap: 6px; }
+.chef-stage .eyebrow { margin: 6px 0 0; }
+.chef-val { display: block; background: var(--surface); border-radius: 12px; padding: 10px 12px; font: 500 13px var(--font-mono); overflow-wrap: anywhere; border: 2px solid transparent; }
+.chef-val.target { border: 2px dashed var(--teal); }
+.chef-val.ok { border-color: var(--teal); }
+.chef-step { background: rgba(255, 209, 102, 0.12); color: #ffd166; border: 0; border-radius: 6px; padding: 1px 6px; font: inherit; cursor: pointer; text-align: left; white-space: pre-wrap; }
+.chef-step:hover:not(:disabled) { text-decoration: line-through; }
+
+.radar-stage { background: var(--blue); min-height: 0; overflow-x: auto; }
+.radar-node { display: grid; gap: 8px; }
+.radar-kids { display: grid; gap: 8px; padding-left: 18px; margin-left: 10px; border-left: 2px dashed color-mix(in srgb, var(--text) 25%, transparent); }
+.radar-box { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-self: start; background: var(--surface); border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; color: var(--text); cursor: pointer; font: inherit; }
+.radar-box code { font: 600 13px var(--font-mono); }
+.radar-box.on { border-color: var(--orange); box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 30%, transparent); }
+.radar-tag { font: 600 10px var(--font-mono); padding: 2px 6px; border-radius: 999px; background: var(--lilac); color: var(--lilac-ink); }
+.radar-tag.src { background: var(--orange); color: #fff; }
+.radar-legend .chip { font-size: 12px; }
+
+/* --- Jeu du jour ------------------------------------------------------------ */
+.puzzle-page { max-width: 560px; }
+.puzzle-hero { display: flex; align-items: center; gap: 6px; margin: 8px 0 14px; }
+.puzzle-mascot { width: 92px; height: 92px; flex: none; }
+.puzzle-grid { --cols: 5; display: grid; gap: 6px; margin: 0 auto; width: min(100%, calc(var(--cols) * 52px)); }
+.puzzle-row { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 5px; }
+.puzzle-tile { aspect-ratio: 1; display: grid; place-items: center; border-radius: 10px; border: 2px solid var(--line); font: 700 clamp(13px, 4vw, 22px) var(--font-title); background: var(--surface); color: var(--text); }
+.puzzle-tile.typed { border-color: var(--muted); }
+.puzzle-tile.ok, .puzzle-key.ok { background: var(--teal); border-color: var(--teal); color: #fff; }
+.puzzle-tile.near, .puzzle-key.near { background: #f2b33d; border-color: #f2b33d; color: #2b1d00; }
+.puzzle-tile.no { background: var(--surface-2); border-color: var(--surface-2); color: var(--muted); }
+.puzzle-key.no { opacity: 0.4; }
+.puzzle-error { text-align: center; margin-top: 10px; }
+.puzzle-keys { display: grid; gap: 6px; margin-top: 18px; }
+.puzzle-keyrow { display: flex; justify-content: center; gap: 5px; }
+.puzzle-key { flex: 1 1 0; max-width: 44px; height: 50px; border: 0; border-radius: 10px; background: var(--surface); color: var(--text); font: 700 15px var(--font-body); cursor: pointer; box-shadow: 0 3px 0 var(--line); }
+.puzzle-key.wide { max-width: 76px; flex-grow: 1.6; font-size: 13px; }
+.puzzle-key:active { transform: translateY(2px); box-shadow: none; }
+.puzzle-end { display: grid; justify-items: center; gap: 12px; margin-top: 18px; text-align: center; }
+.chef-code { display: grid; justify-items: start; gap: 4px; }
+.chef-code > :not(:first-child) { margin-left: 2ch; }

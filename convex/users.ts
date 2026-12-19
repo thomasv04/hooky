@@ -95,7 +95,7 @@ export const resetProgress = internalMutation({
     const user = await ctx.db.query('users').withIndex('by_email', (q) => q.eq('email', normEmail(args.email))).unique();
     if (!user) throw fail(404, 'adresse inconnue');
     let rows = 0;
-    for (const table of ['xpEvents', 'lessonsDone', 'dailyQuiz', 'games', 'adaptedLessons', 'mistakes', 'badgeDates', 'questClaims'] as const)
+    for (const table of ['xpEvents', 'lessonsDone', 'dailyQuiz', 'games', 'adaptedLessons', 'mistakes', 'badgeDates', 'questClaims', 'puzzles'] as const)
       for (const row of await ctx.db.query(table).withIndex('by_user', (q) => q.eq('user', user.key)).collect()) {
         await ctx.db.delete(row._id);
         rows++;

@@ -1410,6 +1410,507 @@ export async function ajouterAuPanier(id) {
       },
     ],
   },
+  {
+    id: 'typescript',
+    title: 'TypeScript pour React',
+    subtitle: 'Des props qui ne mentent plus',
+    color: 'yellow',
+    lessons: [
+      {
+        id: 'typescript-1',
+        title: 'Typer ses props',
+        minutes: 6,
+        steps: [
+          {
+            type: 'text',
+            title: 'Du JavaScript avec une notice',
+            body: 'TypeScript, c’est du JavaScript **plus des types**. Ils sont vérifiés par l’éditeur et au build, puis effacés : le navigateur reçoit du JS normal.\n\nEn React, le premier gain est énorme : tu sais **exactement** quelles props un composant attend, et l’éditeur te prévient si tu en oublies une.',
+          },
+          {
+            type: 'compare',
+            title: 'Le même badge, typé',
+            before: {
+              label: 'Avant · JS', file: 'Badge.jsx', lang: 'jsx', tone: 'legacy',
+              code: `// Qu'est-ce que size accepte ? Mystère.
+function Badge({ label, count, size }) {
+  return <span className={size}>{label} {count}</span>;
+}`,
+            },
+            after: {
+              label: 'Après · TS', file: 'Badge.tsx', lang: 'jsx', tone: 'react',
+              code: `type BadgeProps = {
+  label: string;
+  count?: number;          // optionnelle
+  size: 'sm' | 'lg';       // seulement ces deux valeurs
+};
+
+function Badge({ label, count = 0, size }: BadgeProps) {
+  return <span className={size}>{label} {count}</span>;
+}`,
+            },
+            caption: 'Le `?` rend une prop optionnelle. `\'sm\' | \'lg\'` est une **union** : toute autre valeur est refusée.',
+          },
+          {
+            type: 'points',
+            title: 'Les types que tu croiseras partout',
+            items: [
+              '`string`, `number`, `boolean` : les bases.',
+              '`string[]` ou `Array<string>` : un tableau.',
+              '`React.ReactNode` : tout ce qu’on peut afficher, parfait pour `children`.',
+              '`() => void` : une fonction (un callback `onClose`, par exemple).',
+            ],
+          },
+          {
+            type: 'quiz',
+            question: 'Avec ce type, quel appel est refusé par TypeScript ?',
+            code: `type Props = { title: string; size: 'sm' | 'lg'; onClose?: () => void };`,
+            choices: [
+              '<Modal title="Hey" size="sm" />',
+              '<Modal title="Hey" size="md" />',
+              '<Modal title="Hey" size="lg" onClose={() => {}} />',
+              '<Modal size="lg" title="Hey" />',
+            ],
+            answer: 1,
+            explain: '`"md"` ne fait pas partie de l’union `\'sm\' | \'lg\'`. `onClose` est optionnelle et l’ordre des props n’a aucune importance.',
+          },
+        ],
+      },
+      {
+        id: 'typescript-2',
+        title: 'useState et événements typés',
+        minutes: 6,
+        steps: [
+          {
+            type: 'text',
+            title: 'L’inférence fait la moitié du travail',
+            body: 'Avec `useState(0)`, TypeScript **devine** que l’état est un `number`. Pas besoin de l’écrire.\n\nTu ne précises le type que quand la valeur de départ ne suffit pas : un `null` qui deviendra un objet, un tableau vide…',
+          },
+          {
+            type: 'code',
+            title: 'Quand préciser le type',
+            code: {
+              label: 'React 19 · TS', file: 'Profil.tsx', lang: 'jsx', tone: 'react',
+              code: `type User = { id: number; name: string };
+
+const [count, setCount] = useState(0);              // number, deviné
+const [user, setUser] = useState<User | null>(null); // précisé
+const [tags, setTags] = useState<string[]>([]);      // sinon never[]
+
+// Plus tard : TypeScript t'oblige à gérer le null
+return <h1>{user ? user.name : 'Invitée'}</h1>;`,
+            },
+            caption: 'Le `<User | null>` entre chevrons s’appelle un **générique** : tu dis à `useState` ce qu’il va contenir.',
+          },
+          {
+            type: 'fill',
+            title: 'Typer un handler',
+            body: 'Complète le type de l’événement d’un champ texte.',
+            code: `function Search() {
+  const [q, setQ] = useState('');
+  function onChange(e: React.___<HTMLInputElement>) {
+    setQ(e.target.value);
+  }
+  return <input value={q} onChange={onChange} />;
+}`,
+            blanks: [['ChangeEvent', 'ClickEvent', 'InputValue', 'FormData']],
+            answers: [0],
+            explain: '`React.ChangeEvent<HTMLInputElement>` : un changement sur un `<input>`. Pour un clic, ce serait `React.MouseEvent<HTMLButtonElement>`.',
+          },
+          {
+            type: 'quiz',
+            question: 'Pourquoi écrire `useState<string[]>([])` plutôt que `useState([])` ?',
+            choices: [
+              'C’est plus rapide à l’exécution',
+              'Sinon TypeScript ne sait pas ce que contiendra le tableau vide',
+              'React refuse les tableaux non typés',
+              'Ça empêche les re-rendus',
+            ],
+            answer: 1,
+            explain: 'Un `[]` vide ne dit rien de son contenu : TypeScript en fait un `never[]` et refusera d’y ajouter des chaînes. Les types n’existent plus à l’exécution, ils ne changent pas la vitesse.',
+          },
+        ],
+      },
+      {
+        id: 'typescript-3',
+        title: 'Unions et narrowing',
+        minutes: 7,
+        steps: [
+          {
+            type: 'text',
+            title: 'Un état, plusieurs formes',
+            body: 'Un chargement a trois états : en cours, réussi, en erreur. Plutôt que trois `useState` qui peuvent se contredire, décris **une seule** valeur qui prend une forme à la fois.\n\nC’est une **union discriminée** : un champ commun (`status`) dit quelle forme on a.',
+          },
+          {
+            type: 'code',
+            title: 'Le compilateur suit ton if',
+            code: {
+              label: 'React 19 · TS', file: 'Commandes.tsx', lang: 'jsx', tone: 'react',
+              code: `type State =
+  | { status: 'loading' }
+  | { status: 'ok'; orders: Order[] }
+  | { status: 'error'; message: string };
+
+function Commandes({ state }: { state: State }) {
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <p>{state.message}</p>;
+  // Ici, TypeScript sait que state.orders existe
+  return <List items={state.orders} />;
+}`,
+            },
+            caption: 'Chaque `if` **rétrécit** le type (narrowing). Impossible de lire `orders` pendant le chargement.',
+          },
+          {
+            type: 'points',
+            title: 'Les gestes de narrowing',
+            items: [
+              '`if (user)` : écarte `null` et `undefined`.',
+              '`typeof x === \'string\'` : pour les types de base.',
+              '`\'orders\' in state` : vérifie qu’une clé existe.',
+              '`x!` force le non-null. À éviter : tu fais taire le compilateur au lieu de le convaincre.',
+            ],
+          },
+          {
+            type: 'quiz',
+            question: 'Dans la branche `status === \'error\'`, que peut-on lire sans erreur ?',
+            choices: ['state.orders', 'state.message', 'state.orders et state.message', 'Rien, il faut un cast'],
+            answer: 1,
+            explain: 'TypeScript a rétréci `state` à `{ status: \'error\'; message: string }` : seul `message` existe dans cette forme.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'router',
+    title: 'Naviguer avec React Router',
+    subtitle: 'Des pages sans rechargement',
+    color: 'peach',
+    lessons: [
+      {
+        id: 'router-1',
+        title: 'Des routes dans le JSX',
+        minutes: 6,
+        steps: [
+          {
+            type: 'text',
+            title: 'Fini le rechargement complet',
+            body: 'Avec Symfony, chaque clic sur un lien recharge toute la page : le serveur renvoie un nouveau HTML.\n\nDans une appli React, la page reste chargée. **React Router** lit l’URL, affiche le bon composant et met l’historique à jour. Le bouton retour marche, et c’est instantané.',
+          },
+          {
+            type: 'compare',
+            title: 'Déclarer ses pages',
+            before: {
+              label: 'Avant · Symfony', file: 'ProduitController.php', lang: 'php', tone: 'legacy',
+              code: `#[Route('/produits/{id}', name: 'produit')]
+public function show(int $id): Response
+{
+    return $this->render('produit.html.twig', [...]);
+}`,
+            },
+            after: {
+              label: 'Après · React Router', file: 'App.tsx', lang: 'jsx', tone: 'react',
+              code: `import { Routes, Route, Link } from 'react-router';
+
+function App() {
+  return (
+    <>
+      <Link to="/produits/42">Voir le produit</Link>
+      <Routes>
+        <Route path="/" element={<Accueil />} />
+        <Route path="/produits/:id" element={<Produit />} />
+      </Routes>
+    </>
+  );
+}`,
+            },
+            caption: 'Le `{id}` de Symfony devient `:id`. `<Link>` remplace `<a href>` pour naviguer sans recharger.',
+          },
+          {
+            type: 'quiz',
+            question: 'Pourquoi utiliser `<Link to="/panier">` plutôt que `<a href="/panier">` ?',
+            choices: [
+              '`<a>` est interdit en JSX',
+              '`<Link>` change de page sans recharger l’appli ni perdre l’état',
+              '`<Link>` est plus accessible',
+              'Aucune différence',
+            ],
+            answer: 1,
+            explain: 'Un `<a href>` relance tout le chargement : l’état en mémoire est perdu. `<Link>` rend quand même un vrai `<a>`, donc l’accessibilité est la même.',
+          },
+        ],
+      },
+      {
+        id: 'router-2',
+        title: 'Paramètres et navigation',
+        minutes: 6,
+        steps: [
+          {
+            type: 'code',
+            title: 'Lire l’URL dans un composant',
+            code: {
+              label: 'React Router', file: 'Produit.tsx', lang: 'jsx', tone: 'react',
+              code: `import { useParams, useNavigate, useSearchParams } from 'react-router';
+
+function Produit() {
+  const { id } = useParams();          // /produits/42 → "42"
+  const [params] = useSearchParams();  // ?couleur=bleu
+  const navigate = useNavigate();
+
+  return (
+    <>
+      <h1>Produit {id} · {params.get('couleur')}</h1>
+      <button onClick={() => navigate('/panier')}>Ajouter</button>
+    </>
+  );
+}`,
+            },
+            caption: 'Les paramètres arrivent toujours en **chaîne** : `Number(id)` si tu as besoin d’un nombre.',
+          },
+          {
+            type: 'fill',
+            title: 'Rediriger après un envoi',
+            body: 'Après la création, on veut aller sur la fiche du nouvel article.',
+            code: `function NouvelArticle() {
+  const ___ = useNavigate();
+  async function save(data) {
+    const article = await api.create(data);
+    navigate(\`/articles/\${article.___}\`);
+  }
+  // …
+}`,
+            blanks: [['navigate', 'router', 'history', 'redirect'], ['id', 'params', 'path', 'url']],
+            answers: [0, 0],
+            explain: '`useNavigate()` renvoie une fonction : on l’appelle avec le chemin à ouvrir. C’est l’équivalent du `redirectToRoute` de Symfony, mais côté navigateur.',
+          },
+          {
+            type: 'quiz',
+            question: 'Sur `/produits/7?tri=prix`, que vaut `useParams().id` ?',
+            choices: ['7 (un nombre)', '"7" (une chaîne)', '"7?tri=prix"', 'undefined'],
+            answer: 1,
+            explain: 'Les paramètres d’URL sont des chaînes. La query string (`?tri=prix`) se lit à part, avec `useSearchParams`.',
+          },
+        ],
+      },
+      {
+        id: 'router-3',
+        title: 'Layouts imbriqués',
+        minutes: 7,
+        steps: [
+          {
+            type: 'text',
+            title: 'Le block Twig de React Router',
+            body: 'En Twig, `base.html.twig` définit un `{% block body %}` que chaque page remplit.\n\nReact Router fait pareil avec des **routes imbriquées** : le layout parent affiche un `<Outlet />`, et la route enfant vient s’y loger.',
+          },
+          {
+            type: 'code',
+            title: 'Un layout partagé',
+            code: {
+              label: 'React Router', file: 'App.tsx', lang: 'jsx', tone: 'react',
+              code: `function Layout() {
+  return (
+    <>
+      <Header />
+      <main><Outlet /></main>   {/* la page enfant s'affiche ici */}
+    </>
+  );
+}
+
+<Routes>
+  <Route element={<Layout />}>
+    <Route index element={<Accueil />} />        {/* « / » */}
+    <Route path="compte" element={<Compte />} />
+    <Route path="*" element={<Introuvable />} /> {/* 404 */}
+  </Route>
+</Routes>`,
+            },
+            caption: '`index` = la page par défaut du parent. `path="*"` attrape toutes les URL inconnues.',
+          },
+          {
+            type: 'points',
+            title: 'À retenir',
+            items: [
+              'Le layout ne se re-monte pas en changeant de page : le header garde son état.',
+              'On peut imbriquer plusieurs niveaux (`/compte/factures`).',
+              '`<NavLink>` ajoute une classe `active` au lien de la page courante.',
+            ],
+          },
+          {
+            type: 'quiz',
+            question: 'Que doit afficher un layout pour que ses routes enfants apparaissent ?',
+            choices: ['{children}', '<Outlet />', '<Routes />', '<Slot />'],
+            answer: 1,
+            explain: '`<Outlet />` est l’emplacement réservé aux routes enfants, comme un `{% block %}` Twig.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'testing',
+    title: 'Tester ses composants',
+    subtitle: 'Vitest et Testing Library',
+    color: 'teal',
+    lessons: [
+      {
+        id: 'testing-1',
+        title: 'Ton premier test',
+        minutes: 6,
+        steps: [
+          {
+            type: 'text',
+            title: 'Comme PHPUnit, en plus rapide',
+            body: '**Vitest** lance tes tests JavaScript : il s’intègre à Vite et relance les tests en une fraction de seconde à chaque sauvegarde.\n\nLa structure ressemble à PHPUnit : un bloc par sujet, un test par comportement, et des **assertions** pour vérifier le résultat.',
+          },
+          {
+            type: 'compare',
+            title: 'La même assertion',
+            before: {
+              label: 'Avant · PHPUnit', file: 'PriceTest.php', lang: 'php', tone: 'legacy',
+              code: `public function testAppliesDiscount(): void
+{
+    $this->assertSame(90, applyDiscount(100, 10));
+}`,
+            },
+            after: {
+              label: 'Après · Vitest', file: 'price.test.ts', lang: 'js', tone: 'react',
+              code: `import { describe, it, expect } from 'vitest';
+
+describe('applyDiscount', () => {
+  it('retire le pourcentage', () => {
+    expect(applyDiscount(100, 10)).toBe(90);
+  });
+});`,
+            },
+            caption: '`describe` regroupe, `it` décrit un comportement en une phrase, `expect(…).toBe(…)` vérifie.',
+          },
+          {
+            type: 'points',
+            title: 'Les assertions les plus courantes',
+            items: [
+              '`toBe(x)` : égalité stricte (nombres, chaînes, booléens).',
+              '`toEqual({...})` : compare le **contenu** d’objets ou de tableaux.',
+              '`toContain(x)` : un tableau ou une chaîne contient x.',
+              '`toThrow()` : la fonction lève une erreur.',
+            ],
+          },
+          {
+            type: 'quiz',
+            question: 'Quel test passe ?',
+            choices: [
+              'expect({ a: 1 }).toBe({ a: 1 })',
+              'expect({ a: 1 }).toEqual({ a: 1 })',
+              'expect([1, 2]).toBe([1, 2])',
+              'expect("abc").toEqual(["a", "b", "c"])',
+            ],
+            answer: 1,
+            explain: '`toBe` compare les **références** : deux objets identiques en contenu restent deux objets différents. `toEqual` compare le contenu.',
+          },
+        ],
+      },
+      {
+        id: 'testing-2',
+        title: 'Tester comme une utilisatrice',
+        minutes: 7,
+        steps: [
+          {
+            type: 'text',
+            title: 'Ce qu’on voit, pas comment c’est codé',
+            body: '**Testing Library** affiche le composant dans un faux DOM, puis tu le manipules **comme une vraie personne** : trouver un bouton par son texte, cliquer, lire ce qui s’affiche.\n\nTu peux refactorer tout l’intérieur du composant : tant que l’écran se comporte pareil, le test reste vert.',
+          },
+          {
+            type: 'code',
+            title: 'Un compteur testé',
+            code: {
+              label: 'Testing Library', file: 'Counter.test.tsx', lang: 'jsx', tone: 'react',
+              code: `import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+it('incrémente au clic', async () => {
+  render(<Counter />);
+  const bouton = screen.getByRole('button', { name: /ajouter/i });
+
+  await userEvent.click(bouton);
+
+  expect(screen.getByText('Total : 1')).toBeInTheDocument();
+});`,
+            },
+            caption: '`getByRole` cherche comme un lecteur d’écran : un test qui passe prouve aussi que le bouton est accessible.',
+          },
+          {
+            type: 'fill',
+            title: 'Trouver un champ',
+            body: 'On veut taper dans le champ dont le label est « E-mail ».',
+            code: `render(<Inscription />);
+const champ = screen.___('E-mail');
+await userEvent.___(champ, 'ada@exemple.fr');`,
+            blanks: [['getByLabelText', 'querySelector', 'getById', 'findInput'], ['type', 'fill', 'write', 'input']],
+            answers: [0, 0],
+            explain: '`getByLabelText` trouve le champ relié à son `<label>`, comme une utilisatrice. `userEvent.type` tape lettre par lettre, avec les vrais événements clavier.',
+          },
+          {
+            type: 'quiz',
+            question: 'Quelle requête Testing Library recommande en priorité ?',
+            choices: ['getByTestId', 'container.querySelector(".btn")', 'getByRole', 'getByClassName'],
+            answer: 2,
+            explain: '`getByRole` reflète ce que perçoit l’utilisatrice et les technologies d’assistance. `getByTestId` est le dernier recours, et `getByClassName` n’existe pas.',
+          },
+        ],
+      },
+      {
+        id: 'testing-3',
+        title: 'Attendre l’asynchrone',
+        minutes: 7,
+        steps: [
+          {
+            type: 'text',
+            title: 'Les données arrivent plus tard',
+            body: 'Un composant qui charge des données affiche d’abord un spinner, puis le résultat. Le test doit **attendre** ce résultat au lieu de le chercher tout de suite.\n\nEt on ne veut pas appeler la vraie API : on la remplace par une fausse fonction (un **mock**).',
+          },
+          {
+            type: 'code',
+            title: 'Mock et findBy',
+            code: {
+              label: 'Vitest', file: 'Commandes.test.tsx', lang: 'jsx', tone: 'react',
+              code: `import { vi } from 'vitest';
+import * as api from './api';
+
+it('affiche les commandes', async () => {
+  vi.spyOn(api, 'getOrders').mockResolvedValue([{ id: 1, total: 42 }]);
+
+  render(<Commandes />);
+
+  // findBy attend que l'élément apparaisse (1 s par défaut)
+  expect(await screen.findByText('42 €')).toBeInTheDocument();
+  expect(api.getOrders).toHaveBeenCalledOnce();
+});`,
+            },
+            caption: '`mockResolvedValue` simule une promesse réussie. `findBy…` renvoie une promesse : n’oublie pas le `await`.',
+          },
+          {
+            type: 'points',
+            title: 'getBy, queryBy, findBy',
+            items: [
+              '`getBy…` : l’élément doit être là **maintenant**, sinon le test échoue.',
+              '`queryBy…` : renvoie `null` s’il manque. Idéal pour vérifier une **absence**.',
+              '`findBy…` : **attend** que l’élément apparaisse.',
+            ],
+          },
+          {
+            type: 'quiz',
+            question: 'Pour vérifier que le message d’erreur n’est PAS affiché, on écrit…',
+            choices: [
+              'expect(screen.getByText("Erreur")).toBeNull()',
+              'expect(screen.queryByText("Erreur")).not.toBeInTheDocument()',
+              'expect(await screen.findByText("Erreur")).toBeFalsy()',
+              'expect(screen.getByText("Erreur")).toThrow()',
+            ],
+            answer: 1,
+            explain: '`getBy` lèverait une erreur avant même l’assertion, et `findBy` attendrait en vain. `queryBy` renvoie `null` sans planter : parfait pour une absence.',
+          },
+        ],
+      },
+    ],
+  },
 ];
 
 // Questions en plus de celles des leçons, pour varier le quiz du jour.
@@ -1424,6 +1925,12 @@ const EXTRA_QUESTIONS: QuizQuestion[] = [
   { id: 'x-optimistic', chapter: 'forms', question: 'Que fait `useOptimistic` ?', choices: ['Affiche un état provisoire pendant une action async', 'Optimise le bundle', 'Précharge les images', 'Accélère le rendu'], answer: 0, explain: 'Tu affiches tout de suite le résultat attendu (un like, un message), et React revient à l’état réel quand l’action se termine.' },
   { id: 'x-object-deps', chapter: 'effects', question: 'Dans `useEffect(fn, [options])`, `options` est un objet recréé à chaque rendu du parent. Conséquence ?', choices: ['L’effet tourne une fois', 'L’effet tourne à chaque rendu du parent', 'L’effet ne tourne jamais', 'Une erreur'], answer: 1, explain: 'React compare les dépendances avec `Object.is` : un nouvel objet est toujours « différent ». Dépends plutôt de valeurs primitives.' },
   { id: 'x-innerhtml', chapter: 'jsx', question: 'Quelle prop React remplace `innerHTML` ?', choices: ['html', 'dangerouslySetInnerHTML', 'innerHtml', 'setHTML'], answer: 1, explain: 'Le nom fait peur exprès : n’y mets jamais de HTML venu de l’utilisateur sans le nettoyer.' },
+  { id: 'x-ts-optional', chapter: 'typescript', question: 'Dans `type P = { name?: string }`, que signifie le `?` ?', choices: ['name peut être null uniquement', 'name est optionnelle', 'name est privée', 'name est en lecture seule'], answer: 1, explain: 'Le `?` rend la propriété optionnelle : son type devient `string | undefined`.' },
+  { id: 'x-ts-children', chapter: 'typescript', question: 'Quel type donner à `children` pour accepter du texte comme des composants ?', choices: ['string', 'JSX.Element', 'React.ReactNode', 'object'], answer: 2, explain: '`React.ReactNode` couvre texte, nombres, éléments, tableaux, `null`… tout ce que React sait afficher.' },
+  { id: 'x-router-star', chapter: 'router', question: 'Quelle route attrape les URL inconnues (page 404) ?', choices: ['path="/404"', 'path="*"', 'path="?"', 'index'], answer: 1, explain: '`path="*"` correspond à toute URL qu’aucune autre route n’a prise.' },
+  { id: 'x-router-navlink', chapter: 'router', question: 'Quel composant sait si son lien correspond à la page actuelle ?', choices: ['<Link>', '<NavLink>', '<Outlet>', '<Route>'], answer: 1, explain: '`<NavLink>` ajoute la classe `active` (et `aria-current`) quand son URL est la page en cours.' },
+  { id: 'x-test-mock', chapter: 'testing', question: 'Que fait `vi.fn()` ?', choices: ['Lance les tests en parallèle', 'Crée une fausse fonction qui enregistre ses appels', 'Importe un module', 'Attend une promesse'], answer: 1, explain: 'Un mock enregistre chaque appel : on peut ensuite vérifier `toHaveBeenCalledWith(...)`.' },
+  { id: 'x-test-findby', chapter: 'testing', question: 'Pourquoi `await screen.findByText(...)` et pas `getByText` après un fetch ?', choices: ['findBy est plus rapide', 'findBy attend que le texte apparaisse', 'getBy ne marche pas avec du texte', 'Pour éviter un warning'], answer: 1, explain: '`findBy` réessaie jusqu’à ce que l’élément apparaisse ; `getBy` échoue tout de suite s’il n’est pas encore là.' },
 ];
 
 // Exercice « code à trous » en fin de leçon : on pratique après avoir lu.

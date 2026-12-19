@@ -23,4 +23,6 @@ export default defineSchema({
   mistakes: defineTable({ user: v.string(), questionId: v.string(), since: v.string(), due: v.string(), fixed: v.boolean() }).index('by_user', ['user', 'questionId']),
   badgeDates: defineTable({ user: v.string(), badgeId: v.string(), day: v.string() }).index('by_user', ['user']),
   questClaims: defineTable({ user: v.string(), week: v.string(), questId: v.string() }).index('by_user', ['user']),
+  // Jeu du jour : essais du mot à deviner (un document par jour joué).
+  puzzles: defineTable({ user: v.string(), day: v.string(), guesses: v.array(v.string()), won: v.boolean() }).index('by_user', ['user', 'day']),
 });

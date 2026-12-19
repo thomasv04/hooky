@@ -1,4 +1,5 @@
 import { CHAPTERS, FLEX_HOOK_LEVELS, QUIZ_POOL, type QuizQuestion } from './content.ts';
+import { MAX_TRIES } from './puzzle.ts';
 
 export const XP_PER_LEVEL = 250;
 export const DAILY_GOAL = 50;
@@ -23,6 +24,11 @@ export const GAMES = {
   'lost-keys': { levels: 6, chapter: 'jsx' },
   'props-relay': { levels: 10, chapter: 'props' },
   'effect-cleanup': { levels: 8, chapter: 'effects' },
+  'selector-hunt': { levels: 12, chapter: null },
+  'event-loop': { levels: 8, chapter: null },
+  'array-chef': { levels: 8, chapter: null },
+  'render-radar': { levels: 8, chapter: 'props' },
+  'deps-detective': { levels: 8, chapter: 'effects' },
 } as const satisfies Record<string, { levels: number; chapter: string | null }>;
 export type GameId = keyof typeof GAMES;
 export const GAME_XP = 15;
@@ -67,6 +73,8 @@ export type UserData = {
   mistakes: { questionId: string; since: string; due: string; fixed: boolean }[];
   badgeDates: { badgeId: string; day: string }[];
   claims: { week: string; questId: string }[];
+  /** Jeu du jour : essais du mot à deviner, un par jour. */
+  puzzles: { day: string; guesses: string[]; won: boolean }[];
 };
 
 const BADGES = [
@@ -94,6 +102,16 @@ const BADGES = [
   { id: 'keys', title: 'Gardienne des clés', icon: 'key', hint: 'Finir Les clés perdues' },
   { id: 'grid', title: 'Gridmaster', icon: 'grid', hint: 'Finir Grid Hook' },
   { id: 'gamer', title: 'Joueuse', icon: '30', hint: 'Réussir 30 niveaux de mini-jeux' },
+  { id: 'selector', title: 'Sniper CSS', icon: '#id', hint: 'Finir Sélecteur' },
+  { id: 'event-loop', title: 'Maîtresse du temps', icon: '⏱', hint: 'Finir Event Loop' },
+  { id: 'chef', title: 'Cheffe des tableaux', icon: '[ ]', hint: 'Finir Array Chef' },
+  { id: 'radar', title: 'Radar à rendus', icon: '◉', hint: 'Finir Render Radar' },
+  { id: 'deps', title: 'Détective', icon: '[…]', hint: 'Finir Deps Detective' },
+  { id: 'puzzle-7', title: 'Devineresse', icon: 'Aa', hint: 'Gagner 7 jeux du jour' },
+  { id: 'typescript', title: 'Typée', icon: 'TS', hint: 'Valider le chapitre TypeScript' },
+  { id: 'router', title: 'Navigatrice', icon: '/:id', hint: 'Valider le chapitre Routing' },
+  { id: 'testing', title: 'Testeuse', icon: '✓', hint: 'Valider le chapitre Tests' },
+  { id: 'gamer-80', title: 'Pro gameuse', icon: '80', hint: 'Réussir 80 niveaux de mini-jeux' },
 ] as const;
 
 export function getStats(d: UserData, t = today()) {
@@ -163,6 +181,17 @@ export function getStats(d: UserData, t = today()) {
   const gameLevels = gameIds.reduce((s, id) => s + (games[id] ?? 0), 0);
   const level = Math.floor(xp / XP_PER_LEVEL) + 1;
   const todayXp = week.find((d) => d.today)?.xp ?? 0;
+  const puzzleToday = d.puzzles.find((p) => p.day === t);
+  const puzzleWins = d.puzzles.filter((p) => p.won).map((p) => p.day).sort().reverse();
+  const puzzle = {
+    done: !!puzzleToday && (puzzleToday.won || puzzleToday.guesses.length >= MAX_TRIES),
+    won: !!puzzleToday?.won,
+    wins: puzzleWins.length,
+    streak: streakFrom(puzzleWins, t),
+  };
+  // Chapitres ajoutés après coup : absents tant que le contenu n'existe pas.
+  const chapterDoneIf = (id: string) => CHAPTERS.some((c) => c.id === id) && chapterDone(id);
+  const chIf = (id: string) => (CHAPTERS.some((c) => c.id === id) ? ch(id) : [0, 1]);
 
   const earned: Record<string, boolean> = {
     'first-step': !!user.profile,
@@ -189,6 +218,16 @@ export function getStats(d: UserData, t = today()) {
     keys: (games['lost-keys'] ?? 0) >= GAMES['lost-keys'].levels,
     grid: (games['grid-hook'] ?? 0) >= GAMES['grid-hook'].levels,
     gamer: gameLevels >= 30,
+    selector: (games['selector-hunt'] ?? 0) >= GAMES['selector-hunt'].levels,
+    'event-loop': (games['event-loop'] ?? 0) >= GAMES['event-loop'].levels,
+    chef: (games['array-chef'] ?? 0) >= GAMES['array-chef'].levels,
+    radar: (games['render-radar'] ?? 0) >= GAMES['render-radar'].levels,
+    deps: (games['deps-detective'] ?? 0) >= GAMES['deps-detective'].levels,
+    'puzzle-7': puzzle.wins >= 7,
+    typescript: chapterDoneIf('typescript'),
+    router: chapterDoneIf('router'),
+    testing: chapterDoneIf('testing'),
+    'gamer-80': gameLevels >= 80,
   };
   // Progression vers chaque badge, pour la page Badges.
   const g = (id: GameId, of: number = GAMES[id].levels) => [games[id] ?? 0, of];
@@ -218,9 +257,21 @@ export function getStats(d: UserData, t = today()) {
     keys: g('lost-keys'),
     grid: g('grid-hook'),
     gamer: [gameLevels, 30],
+    selector: g('selector-hunt'),
+    'event-loop': g('event-loop'),
+    chef: g('array-chef'),
+    radar: g('render-radar'),
+    deps: g('deps-detective'),
+    'puzzle-7': [puzzle.wins, 7],
+    typescript: chIf('typescript'),
+    router: chIf('router'),
+    testing: chIf('testing'),
+    'gamer-80': [gameLevels, 80],
   };
   // La date d'obtention est celle où on voit le badge acquis pour la première fois (enregistrée par les mutations).
   const dates: Record<string, string> = Object.fromEntries(d.badgeDates.map((r) => [r.badgeId, r.day]));
+  // Un badge obtenu le reste, même si un chapitre ou un jeu gagne du contenu ensuite.
+  for (const id of Object.keys(earned)) earned[id] ||= id in dates;
   for (const id of Object.keys(earned)) if (earned[id]) dates[id] ??= t;
 
   return {
@@ -243,6 +294,7 @@ export function getStats(d: UserData, t = today()) {
     games,
     gameList: gameIds.map((id) => ({ id, level: games[id] ?? 0, levels: GAMES[id].levels, chapter: CHAPTERS.find((c) => c.id === GAMES[id].chapter)?.title ?? null, unlocked: unlocked(id) })),
     dailyGame,
+    puzzle,
     gameLevels,
     gameXp,
     dailyQuizDone: todayQuiz ? quizDone(todayQuiz) : false,

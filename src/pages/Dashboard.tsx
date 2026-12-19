@@ -56,7 +56,6 @@ export default function Dashboard() {
   const date = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const maxXp = Math.max(60, ...stats.week.map((d) => d.xp));
   const earned = stats.badges.filter((b) => b.earned);
-  const flexLevel = stats.games['flex-hook'] ?? 0;
 
   return (
     <motion.div className="dashboard" variants={stagger.container} initial="hidden" animate="show">
@@ -123,12 +122,12 @@ export default function Dashboard() {
               </Link>
             </motion.div>
             <motion.div variants={stagger.item}>
-              <Link to="/jeux/flex-hook" className="tile tint-mint">
+              <Link to="/jeu-du-jour" className={`tile tint-lilac ${stats.puzzle.done ? 'done' : ''}`}>
                 <span className="tile-icon">
-                  <Icon name="game" />
+                  <Icon name="puzzle" />
                 </span>
-                <strong>Flex Hook</strong>
-                <small>Niveau {Math.min(flexLevel + 1, 12)} / 12</small>
+                <strong>Jeu du jour</strong>
+                <small>{stats.puzzle.done ? (stats.puzzle.won ? 'Trouvé ✓ · reviens demain' : 'Raté · reviens demain') : `Devine le mot React · série ${stats.puzzle.streak}`}</small>
               </Link>
             </motion.div>
           </div>

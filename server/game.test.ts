@@ -6,7 +6,7 @@ import { CHAPTERS, QUIZ_POOL } from './content.ts';
 
 const empty = (id: string, profile: UserData['user']['profile'] = null): UserData => ({
   user: { id, name: id, profile, chatCount: 0 },
-  xp: [], lessons: [], games: [], quizzes: [], mistakes: [], badgeDates: [], claims: [],
+  xp: [], lessons: [], games: [], quizzes: [], mistakes: [], badgeDates: [], claims: [], puzzles: [],
 });
 /** Applique les bonus comme le fait la mutation Convex, et renvoie les libellés versés. */
 const applyBonuses = (d: UserData) => {

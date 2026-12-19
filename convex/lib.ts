@@ -22,7 +22,7 @@ export async function currentUser(ctx: QueryCtx) {
 /** Toutes les lignes d'une utilisatrice : peu de données, les stats sont calculées en mémoire. */
 export async function loadData(ctx: QueryCtx, user: Doc<'users'>): Promise<UserData> {
   const k = user.key;
-  const [xp, lessons, games, quizzes, mistakes, badgeDates, claims] = await Promise.all([
+  const [xp, lessons, games, quizzes, mistakes, badgeDates, claims, puzzles] = await Promise.all([
     ctx.db.query('xpEvents').withIndex('by_user', (q) => q.eq('user', k)).collect(),
     ctx.db.query('lessonsDone').withIndex('by_user', (q) => q.eq('user', k)).collect(),
     ctx.db.query('games').withIndex('by_user', (q) => q.eq('user', k)).collect(),
@@ -30,8 +30,9 @@ export async function loadData(ctx: QueryCtx, user: Doc<'users'>): Promise<UserD
     ctx.db.query('mistakes').withIndex('by_user', (q) => q.eq('user', k)).collect(),
     ctx.db.query('badgeDates').withIndex('by_user', (q) => q.eq('user', k)).collect(),
     ctx.db.query('questClaims').withIndex('by_user', (q) => q.eq('user', k)).collect(),
+    ctx.db.query('puzzles').withIndex('by_user', (q) => q.eq('user', k)).collect(),
   ]);
-  return { user: { id: k, name: user.name, profile: user.profile, chatCount: user.chatCount }, xp, lessons, games, quizzes, mistakes, badgeDates, claims };
+  return { user: { id: k, name: user.name, profile: user.profile, chatCount: user.chatCount }, xp, lessons, games, quizzes, mistakes, badgeDates, claims, puzzles };
 }
 
 /** Stats à jour, en enregistrant la date des badges obtenus à l'instant. */
