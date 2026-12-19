@@ -1,7 +1,7 @@
 import { v } from 'convex/values';
 import { action, internalMutation, mutation, query } from './_generated/server';
 import { internal } from './_generated/api';
-import { fail, fixMistake, loadData, recordMistake, reward, userByKey } from './lib';
+import { fail, fixMistake, loadData, recordMistake, reward, currentUser } from './lib';
 import { maxScore } from '../server/game.ts';
 import { CHAPTERS, LESSONS } from '../server/content.ts';
 import { geminiEnabled, generateJson } from '../server/gemini.ts';
@@ -23,20 +23,20 @@ export const course = query({
 });
 
 export const get = query({
-  args: { key: v.string(), id: v.string() },
-  handler: async (ctx, { key, id }) => {
+  args: { id: v.string() },
+  handler: async (ctx, { id }) => {
     const lesson = lessonOr404(id);
-    await userByKey(ctx, key);
+    const { key } = await currentUser(ctx);
     const adapted = await ctx.db.query('adaptedLessons').withIndex('by_user', (q) => q.eq('user', key).eq('lessonId', id)).unique();
     return { lesson, adapted: adapted?.steps ?? null };
   },
 });
 
 export const complete = mutation({
-  args: { key: v.string(), id: v.string(), score: v.number(), wrong: v.array(v.number()) },
+  args: { id: v.string(), score: v.number(), wrong: v.array(v.number()) },
   handler: async (ctx, args) => {
     const lesson = lessonOr404(args.id);
-    const user = await userByKey(ctx, args.key);
+    const user = await currentUser(ctx);
     const score = Math.max(0, Math.min(maxScore(lesson.steps), Math.floor(args.score) || 0));
     // Index des quiz ratés : reposés dès demain dans le quiz du jour. Les quiz réussis corrigent une ancienne erreur.
     const wrong = new Set(args.wrong);
@@ -61,10 +61,10 @@ export const complete = mutation({
 // --- Gemini : adapter une leçon au profil ----------------------------------
 
 export const adapt = action({
-  args: { key: v.string(), id: v.string() },
-  handler: async (ctx, { key, id }) => {
+  args: { id: v.string() },
+  handler: async (ctx, { id }) => {
     const lesson = lessonOr404(id);
-    const user = await ctx.runQuery(internal.users.byKey, { key });
+    const user = await ctx.runQuery(internal.users.current, {});
     if (!geminiEnabled()) throw fail(503, 'GEMINI_API_KEY manquante dans Convex (npx convex env set GEMINI_API_KEY …)');
     let steps;
     try {
@@ -83,7 +83,7 @@ ${JSON.stringify(lesson.steps)}`,
       console.error(e);
       throw fail(502, 'Gemini n’a pas pu adapter la leçon. Réessaie.');
     }
-    await ctx.runMutation(internal.lessons.saveAdapted, { key, id, steps });
+    await ctx.runMutation(internal.lessons.saveAdapted, { key: user.key, id, steps });
     return { adapted: steps };
   },
 });
@@ -98,9 +98,9 @@ export const saveAdapted = internalMutation({
 });
 
 export const unadapt = mutation({
-  args: { key: v.string(), id: v.string() },
-  handler: async (ctx, { key, id }) => {
-    await userByKey(ctx, key);
+  args: { id: v.string() },
+  handler: async (ctx, { id }) => {
+    const { key } = await currentUser(ctx);
     const row = await ctx.db.query('adaptedLessons').withIndex('by_user', (q) => q.eq('user', key).eq('lessonId', id)).unique();
     if (row) await ctx.db.delete(row._id);
     return { adapted: null };

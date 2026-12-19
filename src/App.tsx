@@ -14,6 +14,7 @@ import Games from './pages/Games';
 const loaders: (() => Promise<unknown>)[] = [];
 const page = <T extends ComponentType>(load: () => Promise<{ default: T }>) => (loaders.push(load), lazy(load));
 const Onboarding = lazy(() => import('./pages/Onboarding'));
+const Login = lazy(() => import('./pages/Login'));
 const Course = page(() => import('./pages/Course'));
 const LessonPage = page(() => import('./pages/Lesson'));
 const DailyQuiz = page(() => import('./pages/DailyQuiz'));
@@ -48,7 +49,13 @@ export default function App() {
         <MascotLab />
       </Suspense>
     );
-  if (!stats?.user.profile || location.pathname === '/test')
+  if (!stats)
+    return (
+      <Suspense fallback={<div className="splash" />}>
+        <Login />
+      </Suspense>
+    );
+  if (!stats.user.profile || location.pathname === '/test')
     return (
       <Suspense fallback={<div className="splash" />}>
         <Onboarding />

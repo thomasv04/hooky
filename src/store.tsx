@@ -1,6 +1,8 @@
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { api, ApiError, getUserId, setUserId, type Badge, type Reward, type Stats } from './api';
+import { useConvexAuth } from 'convex/react';
+import { useAuthActions, useAuthToken } from '@convex-dev/auth/react';
+import { api, ApiError, setAuthToken, type Badge, type Reward, type Stats } from './api';
 import { MascotView, useOverlay } from './three/Stage';
 import { celebrate } from './fx';
 
@@ -28,19 +30,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (stats) level.current = stats.level;
   }, [stats]);
 
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  const { signOut } = useAuthActions();
+  setAuthToken(useAuthToken());
   useEffect(() => {
     api.config().then((c) => setGemini(c.gemini)).catch(() => {});
-    if (!getUserId()) return setReady(true);
-    // Compte inconnu : on repart de l'accueil. Serveur injoignable : on réessaie, sans oublier qui elle est.
+  }, []);
+
+  useEffect(() => {
+    if (isLoading) return;
+    if (!isAuthenticated) return (setStats(null), setReady(true));
+    // Compte sans données (mot de passe effacé, adresse retirée) : on revient à la connexion. Serveur injoignable : on réessaie.
     let retry: ReturnType<typeof setTimeout>;
     const load = () =>
       api
         .me()
         .then((s) => (setStats(s), setReady(true)))
-        .catch((e) => (e instanceof ApiError && e.status === 401 ? (setUserId(null), setReady(true)) : (retry = setTimeout(load, 3000))));
+        .catch((e) => {
+          if (e instanceof ApiError && e.status === 401) void signOut();
+          else retry = setTimeout(load, 3000);
+        });
     load();
     return () => clearTimeout(retry);
-  }, []);
+  }, [isLoading, isAuthenticated, signOut]);
 
   const applyReward = useCallback((r: Reward) => {
     const prevLevel = level.current;
@@ -59,10 +71,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (next.length) setQueue((q) => [...q, ...next]);
   }, []);
 
-  const logout = useCallback(() => {
-    setUserId(null);
-    setStats(null);
-  }, []);
+  const logout = useCallback(() => void signOut(), [signOut]);
 
   return (
     <AppContext value={{ stats, ready, gemini, setStats, applyReward, logout }}>

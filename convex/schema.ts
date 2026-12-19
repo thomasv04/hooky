@@ -1,14 +1,19 @@
 import { defineSchema, defineTable } from 'convex/server';
 import { v } from 'convex/values';
 
-// Mêmes tables que l'ancienne base SQLite. `key` = identifiant gardé dans le navigateur (uuid) ; les autres tables s'y rattachent par `user`.
+// `key` = identifiant interne (uuid) auquel les autres tables se rattachent par `user`. `email` = adresse invitée, qui sert d'identifiant de connexion.
 export default defineSchema({
+  // Comptes de connexion (Convex Auth) ; reliés à `users` par l'adresse e-mail.
+  accounts: defineTable({}),
   users: defineTable({
     key: v.string(),
+    email: v.optional(v.string()),
     name: v.string(),
     profile: v.union(v.null(), v.object({ stack: v.array(v.string()), levels: v.record(v.string(), v.number()) })),
     chatCount: v.number(),
-  }).index('by_key', ['key']),
+  })
+    .index('by_key', ['key'])
+    .index('by_email', ['email']),
   xpEvents: defineTable({ user: v.string(), day: v.string(), amount: v.number(), source: v.string() }).index('by_user', ['user']),
   lessonsDone: defineTable({ user: v.string(), lessonId: v.string(), score: v.number() }).index('by_user', ['user', 'lessonId']),
   dailyQuiz: defineTable({ user: v.string(), day: v.string(), questionIds: v.array(v.string()), answers: v.array(v.number()) }).index('by_user', ['user', 'day']),

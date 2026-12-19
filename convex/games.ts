@@ -1,16 +1,16 @@
 import { v } from 'convex/values';
 import { mutation } from './_generated/server';
-import { fail, loadData, reward, userByKey } from './lib';
+import { fail, loadData, reward, currentUser } from './lib';
 import { GAMES, GAME_XP, getStats, type GameId } from '../server/game.ts';
 
 export const level = mutation({
-  args: { key: v.string(), id: v.string(), level: v.number() },
+  args: { id: v.string(), level: v.number() },
   handler: async (ctx, args) => {
     if (!(args.id in GAMES)) throw fail(404, 'jeu inconnu');
     const id = args.id as GameId;
     const level = args.level;
     if (!Number.isInteger(level) || level < 1 || level > GAMES[id].levels) throw fail(400, 'niveau invalide');
-    const user = await userByKey(ctx, args.key);
+    const user = await currentUser(ctx);
     const stats = getStats(await loadData(ctx, user));
     const prev = stats.games[id] ?? 0;
     // On ne saute pas de niveau, et un jeu verrouillé ne rapporte rien.

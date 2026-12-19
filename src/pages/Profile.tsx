@@ -73,7 +73,7 @@ export default function Profile() {
             Refaire le test de niveau
           </Link>
           <button className="btn btn-ghost" onClick={logout}>
-            Changer d’utilisateur
+            Me déconnecter
           </button>
         </div>
       </motion.section>

@@ -1,7 +1,7 @@
 import { v } from 'convex/values';
 import { mutation, type MutationCtx } from './_generated/server';
 import type { Doc } from './_generated/dataModel';
-import { fail, fixMistake, loadData, recordMistake, reward, userByKey } from './lib';
+import { fail, fixMistake, loadData, recordMistake, reward, currentUser } from './lib';
 import { dueMistakes, getStats, pickDailyQuestions, reviewIds, today } from '../server/game.ts';
 import { LESSONS, QUIZ_POOL } from '../server/content.ts';
 
@@ -22,9 +22,9 @@ async function todayQuiz(ctx: MutationCtx, user: Doc<'users'>) {
 }
 
 export const daily = mutation({
-  args: { key: v.string() },
-  handler: async (ctx, { key }) => {
-    const { row, questions, review } = await todayQuiz(ctx, await userByKey(ctx, key));
+  args: {},
+  handler: async (ctx) => {
+    const { row, questions, review } = await todayQuiz(ctx, await currentUser(ctx));
     return {
       questions: questions.map((q, i) => ({
         id: q.id,
@@ -40,9 +40,9 @@ export const daily = mutation({
 });
 
 export const answer = mutation({
-  args: { key: v.string(), choice: v.number() },
-  handler: async (ctx, { key, choice }) => {
-    const user = await userByKey(ctx, key);
+  args: { choice: v.number() },
+  handler: async (ctx, { choice }) => {
+    const user = await currentUser(ctx);
     const { row, questions } = await todayQuiz(ctx, user);
     const q = questions[row.answers.length];
     if (!q) throw fail(409, 'quiz terminé');

@@ -1,14 +1,21 @@
 import { ConvexError } from 'convex/values';
 import type { MutationCtx, QueryCtx } from './_generated/server';
 import type { Doc } from './_generated/dataModel';
+import { components } from './_generated/api';
+import { getAuthUserId } from '@convex-dev/auth/server';
 import { addDays, getStats, pendingBonuses, today, type UserData } from '../server/game.ts';
 
 /** Erreur lisible côté front : `status` reprend les codes HTTP de l'ancienne API. */
 export const fail = (status: number, message: string) => new ConvexError({ status, message });
 
-export async function userByKey(ctx: QueryCtx, key: string) {
-  const user = await ctx.db.query('users').withIndex('by_key', (q) => q.eq('key', key)).unique();
-  if (!user) throw fail(401, 'unknown user');
+export const normEmail = (email: string) => email.trim().toLowerCase();
+
+/** Utilisatrice connectée : compte Convex Auth → son identifiant (l'adresse e-mail) → la ligne `users` invitée avec cette adresse. */
+export async function currentUser(ctx: QueryCtx) {
+  const account = await getAuthUserId<'accounts'>(ctx);
+  const email = account && (await ctx.runQuery(components.authUsername.public.getUsername, { userId: account }));
+  const user = email && (await ctx.db.query('users').withIndex('by_email', (q) => q.eq('email', email)).unique());
+  if (!user) throw fail(401, 'not signed in');
   return user;
 }
 
